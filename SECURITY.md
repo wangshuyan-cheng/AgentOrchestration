@@ -11,13 +11,12 @@
 
 We take security seriously. We run a **Bug Bounty Program** to encourage responsible disclosure.
 
-**To participate in the bug bounty:**
+**To report a vulnerability:**
 
-1. ⭐ **Star this repository** — All bounty participants must have starred the repo
-2. Open a security issue using the Bug Bounty template
-3. Provide a detailed description of the vulnerability
-4. Include steps to reproduce
-5. Submit a PoC if possible
+1. Open a security issue using the Bug Bounty template
+2. Provide a detailed description of the vulnerability
+3. Include steps to reproduce
+4. Submit a PoC if possible
 
 **Bounty rewards:**
 
