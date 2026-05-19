@@ -24,6 +24,10 @@ class AgentRuntime:
         self._states: Dict[str, RuntimeState] = {}
 
     def start(self, agent_id: str, command: list, env: Optional[Dict] = None) -> bool:
+        current_state = self._states.get(agent_id)
+        if current_state in (RuntimeState.STOPPING, RuntimeState.STOPPED, RuntimeState.CRASHED):
+            logger.warning(f"Agent {agent_id} is in terminal state {current_state}, ignoring retry")
+            return False
         if agent_id in self._processes and self._processes[agent_id].poll() is None:
             logger.warning(f"Agent {agent_id} is already running")
             return False
