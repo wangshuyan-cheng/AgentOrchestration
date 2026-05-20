@@ -16,6 +16,14 @@ class AuthMiddleware(BaseHTTPMiddleware):
             token = request.headers.get("Authorization", "")
             if not token.startswith("Bearer "):
                 return Response(status_code=401, content="Unauthorized")
+            # Check if user is disabled before allowing protected actions
+            from src.api.auth import get_current_user
+            try:
+                user = await get_current_user(token)
+                if user and getattr(user, "is_disabled", False):
+                    return Response(status_code=403, content="Account disabled")
+            except Exception:
+                return Response(status_code=401, content="Invalid or expired token")
         return await call_next(request)
 
 
