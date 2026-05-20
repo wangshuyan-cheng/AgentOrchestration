@@ -1,6 +1,6 @@
 """API route definitions."""
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 from typing import List, Dict, Optional
 
 from src.agent import AgentRegistry, AgentStatus
@@ -22,29 +22,42 @@ async def register_agent(name: str, agent_type: str, config: Optional[Dict] = No
 
 
 @router.get("/agents/{agent_id}")
-async def get_agent(agent_id: str):
+async def get_agent(agent_id: str, request: Request):
+    workspace = request.state.workspace
     agent = registry.get(agent_id)
-    if not agent:
+    if not agent or agent.get("workspace") != workspace:
         raise HTTPException(status_code=404, detail="Agent not found")
     return agent
 
 
 @router.delete("/agents/{agent_id}")
-async def delete_agent(agent_id: str):
+async def delete_agent(agent_id: str, request: Request):
+    workspace = request.state.workspace
+    agent = registry.get(agent_id)
+    if not agent or agent.get("workspace") != workspace:
+        raise HTTPException(status_code=404, detail="Agent not found")
     if not registry.delete(agent_id):
         raise HTTPException(status_code=404, detail="Agent not found")
     return {"status": "deleted"}
 
 
 @router.post("/agents/{agent_id}/start")
-async def start_agent(agent_id: str):
+async def start_agent(agent_id: str, request: Request):
+    workspace = request.state.workspace
+    agent = registry.get(agent_id)
+    if not agent or agent.get("workspace") != workspace:
+        raise HTTPException(status_code=404, detail="Agent not found")
     if not registry.update_status(agent_id, AgentStatus.RUNNING):
         raise HTTPException(status_code=404, detail="Agent not found")
     return {"status": "started"}
 
 
 @router.post("/agents/{agent_id}/stop")
-async def stop_agent(agent_id: str):
+async def stop_agent(agent_id: str, request: Request):
+    workspace = request.state.workspace
+    agent = registry.get(agent_id)
+    if not agent or agent.get("workspace") != workspace:
+        raise HTTPException(status_code=404, detail="Agent not found")
     if not registry.update_status(agent_id, AgentStatus.PAUSED):
         raise HTTPException(status_code=404, detail="Agent not found")
     return {"status": "stopped"}
