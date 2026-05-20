@@ -55,6 +55,12 @@ class OrchestrationEngine:
             if not agent:
                 raise ValueError(f"Agent {agent_id} not found")
 
+            # Protect delayed queue index updates — reschedule operations
+            if agent.get("status") == AgentStatus.RUNNING:
+                logger.warning(f"Agent {agent_id} is already running, rescheduling task {task_id}")
+                await self.scheduler.reschedule(task)
+                return
+
             self.registry.update_status(agent_id, AgentStatus.RUNNING)
             result = await asyncio.wait_for(
                 self._run_agent_task(agent, task),
