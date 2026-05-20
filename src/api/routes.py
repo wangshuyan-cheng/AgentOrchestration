@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from typing import List, Dict, Optional
 
 from src.agent import AgentRegistry, AgentStatus
+from src.api.optimistic import OptimisticLock
 
 router = APIRouter()
 registry = AgentRegistry()
@@ -37,14 +38,28 @@ async def delete_agent(agent_id: str):
 
 
 @router.post("/agents/{agent_id}/start")
-async def start_agent(agent_id: str):
+async def start_agent(agent_id: str, if_match: Optional[str] = None):
+    if if_match:
+        agent = registry.get(agent_id)
+        if not agent:
+            raise HTTPException(status_code=404, detail="Agent not found")
+        current_etag = agent.get("etag", "")
+        if current_etag and current_etag != if_match:
+            raise HTTPException(status_code=412, detail="Precondition Failed: stale etag")
     if not registry.update_status(agent_id, AgentStatus.RUNNING):
         raise HTTPException(status_code=404, detail="Agent not found")
     return {"status": "started"}
 
 
 @router.post("/agents/{agent_id}/stop")
-async def stop_agent(agent_id: str):
+async def stop_agent(agent_id: str, if_match: Optional[str] = None):
+    if if_match:
+        agent = registry.get(agent_id)
+        if not agent:
+            raise HTTPException(status_code=404, detail="Agent not found")
+        current_etag = agent.get("etag", "")
+        if current_etag and current_etag != if_match:
+            raise HTTPException(status_code=412, detail="Precondition Failed: stale etag")
     if not registry.update_status(agent_id, AgentStatus.PAUSED):
         raise HTTPException(status_code=404, detail="Agent not found")
     return {"status": "stopped"}
