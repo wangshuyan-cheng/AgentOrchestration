@@ -16,6 +16,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
             token = request.headers.get("Authorization", "")
             if not token.startswith("Bearer "):
                 return Response(status_code=401, content="Unauthorized")
+            # Attach audit actor after successful auth
+            request.state.audit_actor = token.removeprefix("Bearer ")
         return await call_next(request)
 
 
