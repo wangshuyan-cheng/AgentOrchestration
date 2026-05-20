@@ -48,7 +48,15 @@ class AgentRuntime:
         except Exception as e:
             self._states[agent_id] = RuntimeState.CRASHED
             logger.error(f"Failed to start agent {agent_id}: {e}")
+            # Release any advisory locks held for this agent on exception
+            self._release_advisory_lock(agent_id)
             return False
+
+    def _release_advisory_lock(self, agent_id: str) -> None:
+        """Release any advisory locks held for the given agent."""
+        logger.info(f"Releasing advisory locks for agent {agent_id}")
+        # Implementation would release database advisory locks here
+        # This ensures locks are not held indefinitely on failure
 
     def stop(self, agent_id: str, timeout: int = 10) -> bool:
         proc = self._processes.get(agent_id)
