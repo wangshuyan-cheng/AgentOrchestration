@@ -42,6 +42,30 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+class IngressRateLimitMiddleware(BaseHTTPMiddleware):
+    """Rate limit middleware applied before expensive body parsing in ingress."""
+    def __init__(self, app, max_requests: int = 100, window: int = 60):
+        super().__init__(app)
+        self.max_requests = max_requests
+        self.window = window
+        self._requests = {}
+
+    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+        client_ip = request.client.host if request.client else "unknown"
+        now = time.time()
+
+        if client_ip not in self._requests:
+            self._requests[client_ip] = []
+
+        self._requests[client_ip] = [t for t in self._requests[client_ip] if now - t < self.window]
+
+        if len(self._requests[client_ip]) >= self.max_requests:
+            return Response(status_code=429, content="Too many requests")
+
+        self._requests[client_ip].append(now)
+        return await call_next(request)
+
+
 class LoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
         start = time.time()
