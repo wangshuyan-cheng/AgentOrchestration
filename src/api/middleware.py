@@ -16,6 +16,12 @@ class AuthMiddleware(BaseHTTPMiddleware):
             token = request.headers.get("Authorization", "")
             if not token.startswith("Bearer "):
                 return Response(status_code=401, content="Unauthorized")
+            # Revalidate API key on every request for long-polling endpoints
+            if request.url.path.startswith("/api/v2/tasks/monitor"):
+                from src.auth.key_validator import validate_api_key
+                api_key = token[7:]
+                if not validate_api_key(api_key):
+                    return Response(status_code=401, content="API key revoked or expired")
         return await call_next(request)
 
 
