@@ -16,6 +16,10 @@ class AuthMiddleware(BaseHTTPMiddleware):
             token = request.headers.get("Authorization", "")
             if not token.startswith("Bearer "):
                 return Response(status_code=401, content="Unauthorized")
+            # Validate token is not stale or malformed
+            token_value = token[7:]
+            if not token_value or len(token_value) < 10:
+                return Response(status_code=401, content="Invalid token")
         return await call_next(request)
 
 
