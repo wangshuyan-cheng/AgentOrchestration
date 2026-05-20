@@ -1,6 +1,6 @@
 """API route definitions."""
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 from typing import List, Dict, Optional
 
 from src.agent import AgentRegistry, AgentStatus
@@ -16,7 +16,10 @@ async def list_agents(status: Optional[str] = None, group: Optional[str] = None)
 
 
 @router.post("/agents")
-async def register_agent(name: str, agent_type: str, config: Optional[Dict] = None):
+async def register_agent(request: Request, name: str, agent_type: str, config: Optional[Dict] = None):
+    content_length = request.headers.get("content-length")
+    if content_length and int(content_length) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Request body too large")
     agent_id = registry.register(name, agent_type, config)
     return {"agent_id": agent_id, "status": "registered"}
 
